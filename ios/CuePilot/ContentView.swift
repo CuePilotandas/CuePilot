@@ -70,21 +70,23 @@ struct ContentView: View {
 
     private var dashboard: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 17) {
+            VStack(alignment: .leading, spacing: 22) {
                 topBar
                 connectionCard
                 metricsSection
                 workspaceSection
                 recentSection
-                Text(client.message)
-                    .font(.footnote)
-                    .foregroundStyle(CueTheme.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.bottom, 8)
+
+                if !client.message.isEmpty {
+                    Text(client.message)
+                        .font(.footnote)
+                        .foregroundStyle(CueTheme.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 6)
-            .padding(.bottom, 12)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 28)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
@@ -96,86 +98,73 @@ struct ContentView: View {
     }
 
     private var topBar: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 8) {
-                    Image(systemName: "waveform.path")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(CueTheme.orange)
-                    Text("CUEPILOT")
-                        .font(.system(size: 12, weight: .heavy, design: .rounded))
-                        .tracking(2.6)
-                        .foregroundStyle(.white)
-                }
+        HStack(spacing: 12) {
+            Image(systemName: "waveform")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(CueTheme.orange)
+                .frame(width: 42, height: 42)
+                .background(CueTheme.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("CuePilot")
+                    .font(.title2.weight(.bold))
+                    .tracking(-0.4)
+                    .foregroundStyle(.white)
                 Text("DJ WORKSTATION")
-                    .font(.system(size: 8, weight: .semibold, design: .monospaced))
-                    .tracking(2)
+                    .font(.caption2.weight(.medium))
+                    .tracking(1.2)
                     .foregroundStyle(CueTheme.muted)
             }
+
             Spacer()
-            Button { showingSettings = true } label: {
+
+            Button {
+                showingSettings = true
+            } label: {
                 Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(.white.opacity(0.09), lineWidth: 1))
+                    .background(.thinMaterial, in: Circle())
+                    .overlay(Circle().strokeBorder(.white.opacity(0.08), lineWidth: 1))
                     .contentShape(Circle())
             }
             .buttonStyle(CuePressStyle())
             .accessibilityLabel("Settings")
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
     }
 
     private var connectionCard: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack {
-                Label("WINDOWS AGENT", systemImage: "desktopcomputer")
-                    .font(.system(size: 8, weight: .bold, design: .monospaced))
-                    .tracking(1.1)
-                    .foregroundStyle(CueTheme.orange)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(client.isOnline ? Color.green : CueTheme.bronze)
+                    .frame(width: 8, height: 8)
+                Text(client.isOnline ? "CONNECTED" : "NOT CONNECTED")
+                    .font(.caption2.weight(.semibold))
+                    .tracking(0.9)
+                    .foregroundStyle(client.isOnline ? Color.green : CueTheme.muted)
                 Spacer()
-                HStack(spacing: 7) {
-                    Circle()
-                        .fill(client.isOnline ? Color(hex: 0xA7C66B) : CueTheme.bronze)
-                        .frame(width: 7, height: 7)
-                    Text(client.isOnline ? "ONLINE" : "OFFLINE")
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
-                        .tracking(1)
-                        .foregroundStyle(client.isOnline ? Color(hex: 0xB9D58A) : CueTheme.muted)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .background(.white.opacity(0.055), in: Capsule())
+                Text("WINDOWS AGENT")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(CueTheme.muted)
             }
 
-            HStack(alignment: .center, spacing: 14) {
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(client.isOnline ? "Ready to mix." : "Your studio, within reach.")
-                        .font(.system(size: 23, weight: .bold, design: .rounded))
-                        .tracking(-0.7)
-                        .lineSpacing(0)
-                        .foregroundStyle(.white)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(client.isOnline ? "The Windows engine is responding." : "Connect to your Windows agent to get started.")
-                        .font(.subheadline)
-                        .foregroundStyle(CueTheme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                ZStack {
-                    Circle().stroke(CueTheme.orange.opacity(0.14), lineWidth: 1).frame(width: 52, height: 52)
-                    Circle()
-                        .trim(from: 0, to: client.isOnline ? 0.78 : 0.16)
-                        .stroke(CueTheme.orange, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                        .frame(width: 52, height: 52)
-                        .rotationEffect(.degrees(-90))
-                    Image(systemName: "waveform")
-                        .font(.system(size: 19, weight: .medium))
-                        .foregroundStyle(CueTheme.orange)
-                }
-                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(client.isOnline ? "Your studio is ready" : "Connect your Windows agent")
+                    .font(.title3.weight(.bold))
+                    .tracking(-0.35)
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(client.isOnline
+                     ? "CuePilot is communicating with your music library."
+                     : "Connect over your local network to manage your music and analysis jobs.")
+                    .font(.subheadline)
+                    .foregroundStyle(CueTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .lineSpacing(2)
             }
 
             Button {
@@ -183,82 +172,57 @@ struct ContentView: View {
             } label: {
                 HStack(spacing: 9) {
                     if client.isConnecting {
-                        ProgressView().tint(.black).scaleEffect(0.82)
+                        ProgressView().tint(.black)
                     } else {
                         Image(systemName: "arrow.clockwise")
                     }
-                    Text(client.isConnecting ? "CHECKING CONNECTION" : "REFRESH CONNECTION")
+                    Text(client.isConnecting ? "Checking…" : "Refresh connection")
                     Spacer()
-                    Image(systemName: "arrow.up.right")
+                    Image(systemName: "arrow.right")
                 }
-                .font(.system(size: 9, weight: .heavy, design: .monospaced))
-                .tracking(0.8)
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.black)
                 .padding(.horizontal, 16)
-                .frame(height: 42)
+                .frame(height: 48)
                 .background(CueTheme.orange, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .buttonStyle(CuePressStyle())
             .disabled(client.isConnecting)
         }
-        .padding(16)
-        .background {
-            RoundedRectangle(cornerRadius: 25, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [Color(hex: 0x30271B), CueTheme.surface, CueTheme.surface],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .overlay(alignment: .topTrailing) {
-                    Circle()
-                        .fill(CueTheme.orange.opacity(0.08))
-                        .frame(width: 150, height: 150)
-                        .blur(radius: 38)
-                        .offset(x: 45, y: -65)
-                        .allowsHitTesting(false)
-                }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
+        .padding(18)
+        .background(CueTheme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 25, style: .continuous)
-                .strokeBorder(CueTheme.orange.opacity(0.2), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(CueTheme.separator, lineWidth: 1)
         }
     }
 
     @ViewBuilder
     private var metricsSection: some View {
         if let status = client.status {
-            HStack(spacing: 10) {
-                metricCard("CPU", value: String(format: "%.0f%%", status.cpu_percent), symbol: "cpu", tint: CueTheme.blue)
-                metricCard("MEMORY", value: String(format: "%.0f%%", status.ram_percent), symbol: "memorychip", tint: CueTheme.bronze)
-                metricCard("QUEUE", value: "\(status.job_count)", symbol: "waveform.path", tint: CueTheme.orange)
+            VStack(alignment: .leading, spacing: 10) {
+                sectionTitle("Agent status", eyebrow: "LIVE SYSTEM")
+                HStack(spacing: 10) {
+                    metricCard("CPU", value: String(format: "%.0f%%", status.cpu_percent), symbol: "cpu", tint: CueTheme.blue)
+                    metricCard("MEMORY", value: String(format: "%.0f%%", status.ram_percent), symbol: "memorychip", tint: CueTheme.bronze)
+                    metricCard("QUEUE", value: "\(status.job_count)", symbol: "waveform.path", tint: CueTheme.orange)
+                }
             }
             .transition(.opacity.combined(with: .move(edge: .top)))
         } else {
-            HStack(spacing: 12) {
-                Image(systemName: "chart.bar.xaxis")
-                    .font(.system(size: 17))
-                    .foregroundStyle(CueTheme.blue)
-                Text("Live CPU, memory and queue metrics appear when the Windows agent connects.")
-                    .font(.footnote)
-                    .foregroundStyle(CueTheme.muted)
-            }
-            .padding(15)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(CueTheme.surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+            EmptyView()
         }
     }
 
     private var workspaceSection: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            sectionTitle("Workspace", eyebrow: "YOUR MUSIC SYSTEM")
-            HStack(spacing: 12) {
-                workspaceTile("Library", detail: "Browse collection", symbol: "square.stack.3d.up.fill", tint: CueTheme.blue) {
+        VStack(alignment: .leading, spacing: 11) {
+            sectionTitle("Quick access", eyebrow: "YOUR WORKSPACE")
+            HStack(spacing: 11) {
+                workspaceTile("Library", detail: "Browse tracks", symbol: "square.stack.3d.up", tint: CueTheme.blue) {
                     withAnimation(motion) { selectedTab = 1 }
                 }
-                workspaceTile("Import", detail: "Spotify / YouTube", symbol: "arrow.down.circle.fill", tint: CueTheme.orange) {
+                workspaceTile("Import", detail: "Add a playlist", symbol: "arrow.down.circle", tint: CueTheme.orange) {
                     withAnimation(motion) { selectedTab = 2 }
                 }
             }
@@ -266,15 +230,14 @@ struct ContentView: View {
     }
 
     private var recentSection: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack(alignment: .lastTextBaseline) {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .firstTextBaseline) {
                 sectionTitle("Recently added", eyebrow: "YOUR COLLECTION")
                 Spacer()
-                Button("SEE ALL") {
+                Button("See all") {
                     withAnimation(motion) { selectedTab = 1 }
                 }
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
-                .tracking(1)
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(CueTheme.orange)
                 .buttonStyle(CuePressStyle())
             }
@@ -290,8 +253,8 @@ struct ContentView: View {
                     }
                 }
                 .padding(.horizontal, 14)
-                .background(CueTheme.surface, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(CueTheme.separator, lineWidth: 1))
+                .background(CueTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(CueTheme.separator, lineWidth: 1))
             }
         }
     }
@@ -414,56 +377,66 @@ struct ContentView: View {
     }
 
     private func sectionTitle(_ title: String, eyebrow: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(eyebrow)
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
-                .tracking(1.5)
+                .font(.caption2.weight(.semibold))
+                .tracking(1.0)
                 .foregroundStyle(CueTheme.muted)
             Text(title)
-                .font(.system(size: 21, weight: .bold, design: .rounded))
-                .tracking(-0.35)
+                .font(.headline.weight(.bold))
                 .foregroundStyle(.white)
         }
     }
 
     private func metricCard(_ title: String, value: String, symbol: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(tint)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(tint)
+                Text(title)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(CueTheme.muted)
+            }
             Text(value)
-                .font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
+                .font(.title3.weight(.bold).monospacedDigit())
                 .contentTransition(.numericText())
                 .foregroundStyle(.white)
                 .minimumScaleFactor(0.75)
                 .lineLimit(1)
-            Text(title)
-                .font(.system(size: 8, weight: .bold, design: .monospaced))
-                .tracking(1)
-                .foregroundStyle(CueTheme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(CueTheme.surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).strokeBorder(CueTheme.separator, lineWidth: 1))
+        .padding(13)
+        .background(CueTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(CueTheme.separator, lineWidth: 1))
     }
 
     private func workspaceTile(_ title: String, detail: String, symbol: String, tint: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 15) {
+            HStack(spacing: 11) {
                 Image(systemName: symbol)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(tint)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(.white)
-                    Text(detail).font(.caption).foregroundStyle(CueTheme.muted)
+                    .frame(width: 38, height: 38)
+                    .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(CueTheme.muted)
                 }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(CueTheme.muted)
             }
-            .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
-            .padding(16)
-            .background(CueTheme.surface, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(CueTheme.separator, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+            .padding(13)
+            .frame(maxWidth: .infinity, minHeight: 66)
+            .background(CueTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(CueTheme.separator, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(CuePressStyle())
     }
