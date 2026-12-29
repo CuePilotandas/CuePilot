@@ -50,15 +50,22 @@ final class CuePilotClient: ObservableObject {
     @Published var status: AgentStatus?
     @Published var tracks: [Track] = []
     @Published var message = "Not connected"
+    @Published var isConnecting = false
 
-    func saveURL() { UserDefaults.standard.set(baseURL, forKey: "baseURL") }
+    var isPaired: Bool { !token.isEmpty }
+    var isOnline: Bool { status != nil }
+
+    func saveURL() {
+        baseURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        UserDefaults.standard.set(baseURL, forKey: "baseURL")
+    }
 
     func call<T: Decodable>(_ path: String, method: String = "GET",
                             body: Data? = nil, authenticated: Bool = true) async throws -> T {
-        guard let url = URL(string: baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + path) else {
-            throw URLError(.badURL)
-        }
-        var request = URLRequest(url: url)
+        let root = baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard let url = URL(string: root + path) else { throw URLError(.badURL) }
+        var request = URLRequest(url: url, timeoutInterval: 8)
         request.httpMethod = method
         request.httpBody = body
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
@@ -76,11 +83,36 @@ final class CuePilotClient: ObservableObject {
     }
 
     func refresh() async {
+        isConnecting = true
+        defer { isConnecting = false }
         do {
-            status = try await call("/api/status")
-            tracks = try await call("/api/tracks")
-            message = "Connected"
-        } catch { message = "Connection failed: \(error.localizedDescription)" }
+            status = try await call("/api/status", authenticated: false)
+            if isPaired {
+                do {
+                    tracks = try await call("/api/tracks")
+                    message = "Connected · paired"
+                } catch {
+                    message = "Agent online, but pairing needs attention: \(error.localizedDescription)"
+                }
+            } else {
+                tracks = []
+                message = "Agent online · pair this iPhone in Settings"
+            }
+        } catch {
+            status = nil
+            message = connectionHint(for: error)
+        }
+    }
+
+    private func connectionHint(for error: Error) -> String {
+        let ns = error as NSError
+        if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorTimedOut {
+            return "Connection timed out. Check Wi-Fi, PC address, agent host and Firewall."
+        }
+        if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCannotConnectToHost {
+            return "Can't reach the PC. Check that CuePilot is running and listening on the LAN."
+        }
+        return "Connection failed: \(error.localizedDescription)"
     }
 
     func pair() async {
@@ -119,6 +151,7 @@ final class CuePilotClient: ObservableObject {
         token = ""
         CuePilotKeychain.clear()
         tracks = []
+        message = "This iPhone has been unpaired."
     }
 }
 
