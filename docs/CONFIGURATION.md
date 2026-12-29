@@ -14,7 +14,9 @@ Copy `.env.example` to `.env` in the repository root. The Windows agent reads th
 | `ANALYSIS_WORKERS` | Future | `1` | Maximum concurrent analysis tasks; adaptive scheduling is not yet complete. |
 | `LOG_LEVEL` | No | `INFO` | Logging verbosity. |
 
-| `yt-dlp` | Dependency | Installed from `windows-agent/requirements.txt`; YouTube single-video metadata only. |
+## Provider dependency
+
+`yt-dlp` is installed from `windows-agent/requirements.txt` and is used only for single-YouTube-video metadata extraction. It does not download media or import playlists.
 
 ## Example
 
@@ -28,4 +30,4 @@ SPOTIFY_CLIENT_SECRET=
 LOG_LEVEL=INFO
 ```
 
-Do not use the sample PIN. Do not use a real API key in a committed file. If LAN access is enabled, use a trusted network and a strong PIN. The present prototype is not a public-internet service.
+Do not use the sample PIN. Do not use a real API secret in a committed file. If LAN access is enabled, use a trusted network and a strong PIN. The present prototype is not a public-internet service.
