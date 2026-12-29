@@ -439,3 +439,34 @@ The current MVP does not yet include:
 - A signed IPA or a guaranteed Windows-native iOS build pipeline.
 
 See [Implementation status](IMPLEMENTATION_STATUS.md) and [API reference](API_REFERENCE.md) for the exact current API and feature boundaries.
+
+
+## iPhone connection over a trusted home LAN
+
+The Windows agent intentionally defaults to `127.0.0.1`, which only accepts connections from the Windows PC itself. An iPhone cannot connect to that address. For local-network testing only:
+
+1. Connect the Windows PC and iPhone to the same trusted Wi-Fi/LAN. Avoid guest Wi-Fi; client isolation can block device-to-device traffic.
+2. On Windows, open the repository-root `.env` file and set:
+   ```dotenv
+   CUEPILOT_HOST=0.0.0.0
+   CUEPILOT_PORT=8765
+   CUEPILOT_PAIR_PIN=replace-this-with-your-own-long-private-pin
+   ```
+   Keep the PIN private. Do not share it in screenshots or commit your real `.env` file.
+3. Add a Windows Firewall rule for private networks only, from an elevated PowerShell window:
+   ```powershell
+   New-NetFirewallRule -DisplayName "CuePilot local agent" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8765 -Profile Private
+   ```
+4. Find the Windows PC's LAN IPv4 address:
+   ```powershell
+   ipconfig
+   ```
+   Use the IPv4 address of the active Wi-Fi/Ethernet adapter, not the gateway address and not `127.0.0.1`.
+5. Restart CuePilot after changing `.env`. From the iPhone Safari browser, open `http://WINDOWS-PC-IP:8765/api/status`, replacing the placeholder with the PC's LAN IPv4 address. A JSON status response means the network path works.
+6. In CuePilot iOS Settings, enter `http://WINDOWS-PC-IP:8765`, save the address, then enter the pairing PIN and pair.
+
+If Safari times out, check that CuePilot is running, both devices are on the same non-guest network, the Windows network profile is Private, the firewall rule exists, and the router/AP does not enable wireless client isolation. Do not configure router port forwarding, DMZ, or public remote access for this prototype. When finished testing on the LAN, you can restore `CUEPILOT_HOST=127.0.0.1` and remove the firewall rule:
+
+```powershell
+Remove-NetFirewallRule -DisplayName "CuePilot local agent"
+```
