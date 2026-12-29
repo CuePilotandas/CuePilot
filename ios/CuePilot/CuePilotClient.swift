@@ -126,7 +126,7 @@ final class CuePilotClient: ObservableObject {
         } catch { message = "Pairing failed: \(error.localizedDescription)" }
     }
 
-    func importPlaylist(provider: String, url: String) async {
+    func importLink(provider: String, url: String) async {
         do {
             let body = try JSONSerialization.data(withJSONObject: ["url": url])
             let result: ImportResult = try await call("/api/import/\(provider)", method: "POST", body: body)
