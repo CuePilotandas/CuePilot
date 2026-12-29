@@ -52,6 +52,8 @@ struct ContentView: View {
                 .tabItem { Label("Import", systemImage: "arrow.down.circle") }
                 .tag(2)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(CueTheme.background.ignoresSafeArea())
         .tint(CueTheme.orange)
         .preferredColorScheme(.dark)
         .toolbarBackground(.ultraThinMaterial, for: .tabBar)
@@ -68,7 +70,7 @@ struct ContentView: View {
 
     private var dashboard: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 17) {
                 topBar
                 connectionCard
                 metricsSection
@@ -80,10 +82,10 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.bottom, 8)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 10)
-            .padding(.bottom, 16)
-            .frame(maxWidth: 680)
+            .padding(.horizontal, 18)
+            .padding(.top, 6)
+            .padding(.bottom, 12)
+            .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
         .background(CueTheme.background.ignoresSafeArea())
@@ -101,12 +103,12 @@ struct ContentView: View {
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(CueTheme.orange)
                     Text("CUEPILOT")
-                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .font(.system(size: 12, weight: .heavy, design: .rounded))
                         .tracking(2.6)
                         .foregroundStyle(.white)
                 }
                 Text("DJ WORKSTATION")
-                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 8, weight: .semibold, design: .monospaced))
                     .tracking(2)
                     .foregroundStyle(CueTheme.muted)
             }
@@ -127,10 +129,10 @@ struct ContentView: View {
     }
 
     private var connectionCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 13) {
             HStack {
                 Label("WINDOWS AGENT", systemImage: "desktopcomputer")
-                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
                     .tracking(1.1)
                     .foregroundStyle(CueTheme.orange)
                 Spacer()
@@ -151,7 +153,7 @@ struct ContentView: View {
             HStack(alignment: .center, spacing: 14) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(client.isOnline ? "Ready to mix." : "Your studio, within reach.")
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .font(.system(size: 23, weight: .bold, design: .rounded))
                         .tracking(-0.7)
                         .lineSpacing(0)
                         .foregroundStyle(.white)
@@ -163,14 +165,14 @@ struct ContentView: View {
                 }
                 Spacer(minLength: 0)
                 ZStack {
-                    Circle().stroke(CueTheme.orange.opacity(0.14), lineWidth: 1).frame(width: 66, height: 66)
+                    Circle().stroke(CueTheme.orange.opacity(0.14), lineWidth: 1).frame(width: 52, height: 52)
                     Circle()
                         .trim(from: 0, to: client.isOnline ? 0.78 : 0.16)
-                        .stroke(CueTheme.orange, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .frame(width: 66, height: 66)
+                        .stroke(CueTheme.orange, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .frame(width: 52, height: 52)
                         .rotationEffect(.degrees(-90))
                     Image(systemName: "waveform")
-                        .font(.system(size: 22, weight: .medium))
+                        .font(.system(size: 19, weight: .medium))
                         .foregroundStyle(CueTheme.orange)
                 }
                 .accessibilityHidden(true)
@@ -189,17 +191,17 @@ struct ContentView: View {
                     Spacer()
                     Image(systemName: "arrow.up.right")
                 }
-                .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                .font(.system(size: 9, weight: .heavy, design: .monospaced))
                 .tracking(0.8)
                 .foregroundStyle(.black)
                 .padding(.horizontal, 16)
-                .frame(height: 46)
+                .frame(height: 42)
                 .background(CueTheme.orange, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .buttonStyle(CuePressStyle())
             .disabled(client.isConnecting)
         }
-        .padding(20)
+        .padding(16)
         .background {
             RoundedRectangle(cornerRadius: 25, style: .continuous)
                 .fill(
@@ -311,10 +313,10 @@ struct ContentView: View {
                     .background(CueTheme.surface, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 20)
-            .frame(maxWidth: 680)
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
+            .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
         .background(CueTheme.background.ignoresSafeArea())
