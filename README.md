@@ -4,6 +4,18 @@ CuePilot is a local-first DJ music preparation system. The Windows PC runs the a
 
 **Current state:** MVP application foundation with working Windows API, SQLite storage, Spotify and YouTube metadata adapters, playlist import persistence, title/artist matching, local BPM/key/energy estimation jobs, browser controls and SwiftUI client source. Advanced cue detection, full queue management, adaptive resource scheduling and secure remote gateway are not complete. See [implementation status](docs/IMPLEMENTATION_STATUS.md).
 
+## Start here
+
+The complete setup and usage manual is **[docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md)**. It covers:
+
+- Installing Git and Python 3.11 on Windows.
+- Cloning the repository and creating the Python virtual environment.
+- Installing dependencies and starting the Windows desktop agent.
+- Configuring the root `.env` file and provider API credentials.
+- Using the browser dashboard and connecting an iPhone on the same LAN.
+- Building the SwiftUI app, signing an IPA and understanding iOS installation methods.
+- Importing a separate Rekordbox XML file, backups, updates, tests and troubleshooting.
+
 ## Features available in this codebase
 
 - Windows desktop launcher built with PySide6.
@@ -41,42 +53,6 @@ Browser UI ─────┼── CuePilot REST API ── Windows agent
 
 Credentials are stored only in the Windows agent's root `.env`; never embed provider secrets in web JavaScript or the iPhone app. See [external integrations](docs/INTEGRATIONS.md) for official API documentation and setup.
 
-## Setup
-
-### 1. Configure the repository
-
-Open PowerShell in the cloned repository root:
-
-```powershell
-Copy-Item .env.example .env
-notepad .env
-```
-
-Set `CUEPILOT_PAIR_PIN` to a private value. Add Spotify and YouTube API credentials if you plan to use playlist metadata import. All repository-managed data paths use `./` and resolve from the repository root; the project does not assume a particular drive or clone folder.
-
-### 2. Install and start the Windows agent
-
-From the repository root:
-
-```powershell
-Set-Location .\windows-agent
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-py -3.11 -m pip install --upgrade pip
-py -3.11 -m pip install -r requirements.txt
-py -3.11 -m cuepilot.desktop
-```
-
-Open the dashboard at `http://127.0.0.1:8765/`; interactive API docs are at `http://127.0.0.1:8765/docs`. In the dashboard, pair the browser using the PIN from `.env`.
-
-### 3. Add local audio
-
-Use a path relative to the repository root, such as `./Music/track.mp3`. CuePilot reads metadata and analyses the local file; it does not upload the audio.
-
-### 4. iPhone application
-
-The SwiftUI source is in `ios/CuePilot`, and `ios/project.yml` defines the XcodeGen project. On macOS with Xcode and XcodeGen installed, generate the project from the `ios` folder, open it in Xcode, configure signing and build. This repository does not contain a signed IPA or signing credentials.
-
 ## API documentation
 
 - [REST API reference](docs/API_REFERENCE.md)
@@ -101,6 +77,7 @@ The current implementation uses unversioned `/api/...` routes. The documented `/
 
 ## Documentation
 
+- [Complete installation and user manual](docs/INSTALLATION_GUIDE.md)
 - [Product specification](docs/PRODUCT_SPEC.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [API reference](docs/API_REFERENCE.md)
