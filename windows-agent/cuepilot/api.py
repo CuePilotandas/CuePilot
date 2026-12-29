@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import psutil
 from . import __version__
-from .config import (PAIR_PIN, WEB_DIR, YOUTUBE_API_KEY, ANALYSIS_WORKERS)
+from .config import (PAIR_PIN, WEB_DIR, ANALYSIS_WORKERS)
 from .db import connect, init_db
 from .analyzer import read_tags, analyze_audio
 from .rekordbox import export_xml
@@ -163,7 +163,7 @@ def import_spotify(body: ImportRequest, authorization: str | None = Header(defau
                    spotify_token: str | None = Header(default=None, alias="X-Spotify-Access-Token")):
     authorized(authorization)
     try:
-        result = SpotifyProvider().import_playlist(body.url, spotify_token or "")
+        result = SpotifyProvider().import_url(body.url, spotify_token or "")
         return save_import(result)
     except (ValueError, SpotifyError) as exc:
         raise HTTPException(getattr(exc, "status_code", 400), str(exc))
@@ -172,7 +172,7 @@ def import_spotify(body: ImportRequest, authorization: str | None = Header(defau
 def import_youtube(body: ImportRequest, authorization: str | None = Header(default=None)):
     authorized(authorization)
     try:
-        result = YouTubeProvider(YOUTUBE_API_KEY).import_url(body.url)
+        result = YouTubeProvider().import_url(body.url)
         return save_import(result)
     except (ValueError, YouTubeProviderError) as exc:
         raise HTTPException(getattr(exc, "status_code", 400), str(exc))
