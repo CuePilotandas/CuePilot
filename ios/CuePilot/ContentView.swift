@@ -55,8 +55,7 @@ struct ContentView: View {
         .tint(CueTheme.orange)
         .preferredColorScheme(.dark)
         .toolbarBackground(.ultraThinMaterial, for: .tabBar)
-        .toolbarBackgroundVisibility(.visible, for: .tabBar)
-        .sensoryFeedback(.selection, trigger: selectedTab)
+                .sensoryFeedback(.selection, trigger: selectedTab)
         .sheet(isPresented: $showingSettings) {
             SettingsView()
                 .environmentObject(client)
@@ -151,8 +150,7 @@ struct ContentView: View {
 
             HStack(alignment: .center, spacing: 14) {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(client.isOnline ? "Ready to mix." : "Your studio,
-within reach.")
+                    Text(client.isOnline ? "Ready to mix." : "Your studio, within reach.")
                         .font(.system(size: 28, weight: .bold, design: .rounded))
                         .tracking(-0.7)
                         .lineSpacing(0)
