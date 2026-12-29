@@ -44,6 +44,7 @@ jobs:
           test -d ./build/CuePilot.xcarchive/Products/Applications/CuePilot.app
           test -f ./build/CuePilot.xcarchive/Products/Applications/CuePilot.app/Info.plist
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' ./build/CuePilot.xcarchive/Products/Applications/CuePilot.app/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :UILaunchScreen' ./build/CuePilot.xcarchive/Products/Applications/CuePilot.app/Info.plist
 
       - name: Package IPA
         run: |
