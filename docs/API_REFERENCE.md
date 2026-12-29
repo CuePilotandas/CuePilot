@@ -1,135 +1,110 @@
 # CuePilot API reference
 
-This document describes the public contract between the Windows agent, the browser dashboard and the iPhone client. The running FastAPI application is the source of truth: use `/openapi.json` or `/docs` to inspect routes currently enabled by the checked-out build.
+The running FastAPI application is the source of truth. Interactive docs are available at `/docs`, ReDoc at `/redoc`, and the OpenAPI schema at `/openapi.json`.
 
-## Base URL
+## Base URL and paths
 
-Local Windows host: `http://127.0.0.1:8765`
+Default local base URL: `http://127.0.0.1:8765`. For another device on the same LAN, use `http://<windows-host-ip>:8765`.
 
-From another LAN device, use the Windows host's LAN address, for example `http://<windows-host-ip>:8765`. The host and port are configurable.
+The current MVP uses the unversioned paths below. The planned `/api/v1` prefix has not been applied to this build.
 
-API version prefix planned for the full API: `/api/v1`. The current MVP uses the unversioned paths listed below.
+All bodies are JSON. Protected endpoints require `Authorization: Bearer <device-token>`.
 
-All request and response bodies use JSON unless noted otherwise.
+## Pairing
 
-## Authentication
-
-### Pair a device
-
-Current MVP: `POST /api/pair`
-
-No bearer token is required. Pairing PIN is configured only on the Windows host.
+### `POST /api/pair`
 
 Request:
 ```json
-{ "pin": "your-private-pairing-pin", "device_name": "CuePilot iPhone" }
+{ "pin": "configured-private-pin", "device_name": "CuePilot iPhone" }
 ```
-
-Current MVP response:
+Response:
 ```json
-{ "token": "opaque-device-specific-token" }
+{ "token": "opaque-device-specific-token", "token_type": "bearer" }
 ```
+The pairing PIN and provider credentials live only on the Windows host. Treat the returned token as a password.
 
-Store the token in the client's secure storage. Do not put it in a URL, query string, log, screenshot or source-controlled file.
+## Live MVP routes
 
-### Authenticated requests
-
-Send:
-```http
-Authorization: Bearer <access_token>
-```
-
-A token belongs to one paired device and can be revoked. Never share a token between devices.
-
-## Current MVP endpoint catalogue
-
-| Method | Path | Purpose | Auth |
+| Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/api/status` | Agent and system status | None |
-| POST | `/api/pair` | Pair a browser/iPhone | Pairing PIN |
-| GET | `/api/tracks` | List local tracks | Bearer |
-| POST | `/api/tracks` | Add a local path and read tags | Bearer |
-| DELETE | `/api/tracks/{track_id}` | Remove a track from CuePilot | Bearer |
-| POST | `/api/export/rekordbox` | Create separate Rekordbox XML | Bearer |
-| POST | `/api/devices/revoke` | Revoke the current device token | Bearer |
+| GET | `/api/status` | No | Agent, CPU, RAM, active job count and uptime |
+| POST | `/api/pair` | Pairing PIN | Create a device token |
+| GET | `/api/tracks` | Bearer | List local tracks and analysis fields |
+| POST | `/api/tracks` | Bearer | Add/read tags from a local file path |
+| DELETE | `/api/tracks/{track_id}` | Bearer | Remove the track record from CuePilot; does not delete the audio file |
+| POST | `/api/tracks/{track_id}/analyze` | Bearer | Queue audio analysis; returns HTTP 202 |
+| GET | `/api/jobs` | Bearer | List the latest jobs |
+| GET | `/api/jobs/{job_id}` | Bearer | Get job state and error |
+| POST | `/api/import/spotify` | Bearer | Import Spotify playlist metadata |
+| POST | `/api/import/youtube` | Bearer | Import YouTube playlist/video metadata |
+| GET | `/api/imports` | Bearer | List import runs |
+| GET | `/api/imports/{import_id}/items` | Bearer | List metadata items |
+| POST | `/api/imports/{import_id}/match` | Bearer | Match imported metadata to local tracks |
+| POST | `/api/export/rekordbox` | Bearer | Export all or selected track records to XML |
+| POST | `/api/devices/revoke` | Bearer | Revoke the current device token |
 
-The API currently serves `/docs`, `/redoc` and `/openapi.json`. This running schema is authoritative.
+## Path handling
 
-## Local path rules
+A local file or export destination can be absolute or relative. Relative paths beginning with `./` are resolved from the repository root, independent of the process working directory.
 
-All file paths supplied to the Windows agent can be absolute or project-relative. Relative paths beginning with `./` are resolved from the repository root, not the terminal's current working directory.
-
-Example media path:
+Add-track request:
 ```json
 { "path": "./Music/track.mp3" }
 ```
 
-Example export path:
+Export request:
 ```json
 { "destination": "./exports/collection.xml" }
 ```
 
-The agent converts track paths into absolute file URIs in the Rekordbox XML export. The source audio remains where it is; it is not uploaded.
-
-## Current endpoint examples
-
-### Read status
-
-`GET /api/status`
-
-Example response:
+Selected-track export:
 ```json
-{
-  "name": "CuePilot",
-  "version": "0.2.0",
-  "status": "online",
-  "platform": "Windows",
-  "cpu_percent": 12.5,
-  "ram_percent": 48.0,
-  "ram_used_gb": 7.6,
-  "job_count": 0,
-  "uptime_seconds": 3600
-}
+{ "destination": "./exports/selected.xml", "track_ids": [2, 5, 8] }
 ```
 
-### Add a local file
+## Analysis
 
-`POST /api/tracks`
+### `POST /api/tracks/{track_id}/analyze`
 
-Headers: `Authorization: Bearer <token>`
-
-Request:
+Returns:
 ```json
-{ "path": "./Music/track.mp3" }
+{ "job_id": 12, "track_id": 42, "status": "queued" }
 ```
 
-### Export Rekordbox XML
+Analysis runs on the Windows host using librosa. It estimates BPM, key and RMS energy. These are heuristic estimates, not guaranteed DJ-grade readings. Track status becomes `analysing`, then `analysed` or `failed`. Job status is `queued`, `running`, `completed` or `failed`.
 
-`POST /api/export/rekordbox`
+## Playlist metadata import
 
-Headers: `Authorization: Bearer <token>`
+### `POST /api/import/spotify`
 
-Request:
 ```json
-{ "destination": "./exports/collection.xml" }
+{ "url": "https://open.spotify.com/playlist/PLAYLIST_ID" }
 ```
 
-Response path is returned as the resolved filesystem path:
+Requires `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` on the host. Uses the server-side Client Credentials flow for catalog metadata. Access to a particular playlist depends on Spotify's current app and endpoint access rules. User-private playlist support via user OAuth is not included in this MVP.
+
+### `POST /api/import/youtube`
+
 ```json
-{ "exported": 1, "path": "<repository-root>/exports/collection.xml" }
+{ "url": "https://www.youtube.com/playlist?list=PLAYLIST_ID" }
 ```
 
-This is a preliminary exporter. Back up your Rekordbox collection and test with a small sample. Do not overwrite or edit Rekordbox's private database.
+Requires `YOUTUBE_API_KEY` on the host. Imports metadata for public/unlisted videos available to the API key. Private playlist access requires user authorization and is not included in this API-key implementation.
 
-## External provider integration contract
-
-The provider adapters and their metadata schema are described in [INTEGRATIONS.md](INTEGRATIONS.md). Spotify and YouTube import endpoints are not enabled in the current MVP API yet; they remain planned until connected to persistence and exposed in the running OpenAPI schema.
-
-## Error responses
-
-FastAPI validation errors use HTTP 422. Application errors generally use 400, 401, 403, 404, 429, 500 or 503. Typical body:
+Both import endpoints return:
 ```json
-{ "detail": "A human-readable explanation" }
+{ "import_id": 3, "provider": "youtube", "title": null, "item_count": 24 }
 ```
 
-Do not expose stack traces, access tokens, provider secrets or local filesystem details in client-facing errors.
+The client can then call `POST /api/imports/{import_id}/match`. Matches are suggestions based on normalized title/artist similarity and must be reviewed by the user.
+
+## Rekordbox export
+
+The endpoint writes a separate XML file to the requested destination. The current XML output is an early collection-only implementation; it does not yet write hot cues, memory cues or loops and has not been certified against all Rekordbox versions. Back up the Rekordbox collection and test a small batch before importing. CuePilot never writes to Rekordbox's internal database.
+
+## Errors
+
+Typical status codes: 400 invalid input/path; 401 missing or revoked token; 403 wrong pairing PIN; 404 missing track/import/job; 429 provider quota/rate limit; 503 missing provider configuration; 500 unexpected server error. Error bodies use `{ "detail": "message" }`.
+
+Do not surface tracebacks, secrets or raw authorization values to clients.

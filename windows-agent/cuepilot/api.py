@@ -163,8 +163,7 @@ def get_job(job_id: int, authorization: str | None = Header(default=None)):
 def import_spotify(body: ImportRequest, authorization: str | None = Header(default=None)):
     authorized(authorization)
     try:
-        provider = SpotifyProvider(SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET)
-        result = provider.import_playlist(body.url)
+        result = SpotifyProvider(SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET).import_playlist(body.url)
         return save_import(result)
     except (ValueError, SpotifyError) as exc:
         raise HTTPException(getattr(exc, "status_code", 400), str(exc))
@@ -173,10 +172,9 @@ def import_spotify(body: ImportRequest, authorization: str | None = Header(defau
 def import_youtube(body: ImportRequest, authorization: str | None = Header(default=None)):
     authorized(authorization)
     try:
-        provider = YouTubeProvider(YOUTUBE_API_KEY)
-        result = provider.import_url(body.url)
+        result = YouTubeProvider(YOUTUBE_API_KEY).import_url(body.url)
         return save_import(result)
-    except (ValueError, YouTubeAPIError) as exc:
+    except (ValueError, YouTubeProviderError) as exc:
         raise HTTPException(getattr(exc, "status_code", 400), str(exc))
 
 @app.get("/api/imports")
