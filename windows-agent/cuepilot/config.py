@@ -1,6 +1,8 @@
 from pathlib import Path
 import os
+from dotenv import load_dotenv
 ROOT=Path(__file__).resolve().parents[2]
+load_dotenv(ROOT/'.env')
 DATA_DIR=Path(os.getenv('CUEPILOT_DATA_DIR',str(ROOT/'data'))).expanduser().resolve()
 DATA_DIR.mkdir(parents=True,exist_ok=True)
 DB_PATH=DATA_DIR/'cuepilot.sqlite3'
