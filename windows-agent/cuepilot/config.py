@@ -5,7 +5,15 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
 
-DATA_DIR = Path(os.getenv("CUEPILOT_DATA_DIR", str(ROOT / "data"))).expanduser().resolve()
+def project_path(value: str | Path, *, must_exist: bool = False) -> Path:
+    """Resolve ./relative paths from the repository root, not the shell's CWD."""
+    path = Path(value).expanduser()
+    if not path.is_absolute():
+        path = ROOT / path
+    return path.resolve(strict=must_exist)
+
+_data_setting = Path(os.getenv("CUEPILOT_DATA_DIR", "./data")).expanduser()
+DATA_DIR = (_data_setting if _data_setting.is_absolute() else ROOT / _data_setting).resolve()
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "cuepilot.sqlite3"
 WEB_DIR = ROOT / "web"
