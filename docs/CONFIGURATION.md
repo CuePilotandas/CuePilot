@@ -11,9 +11,10 @@ Copy `.env.example` to `.env` in the repository root. The Windows agent reads th
 | `SPOTIFY_CLIENT_ID` | Optional | Empty | Spotify app client ID. |
 | `SPOTIFY_CLIENT_SECRET` | Optional | Empty | Spotify app client secret; Windows host only. |
 | `SPOTIFY_REDIRECT_URI` | Optional/future | Empty | Redirect URI for user-consent OAuth/PKCE flow. |
-| `YOUTUBE_API_KEY` | Optional | Empty | Google API key for YouTube Data API v3. |
 | `ANALYSIS_WORKERS` | Future | `1` | Maximum concurrent analysis tasks; adaptive scheduling is not yet complete. |
 | `LOG_LEVEL` | No | `INFO` | Logging verbosity. |
+
+| `yt-dlp` | Dependency | Installed from `windows-agent/requirements.txt`; YouTube single-video metadata only. |
 
 ## Example
 
@@ -24,7 +25,6 @@ CUEPILOT_PAIR_PIN=replace-this-with-a-private-pin
 CUEPILOT_DATA_DIR=./data
 SPOTIFY_CLIENT_ID=
 SPOTIFY_CLIENT_SECRET=
-YOUTUBE_API_KEY=
 LOG_LEVEL=INFO
 ```
 
