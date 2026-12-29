@@ -9,8 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import psutil
 from . import __version__
-from .config import (PAIR_PIN, WEB_DIR, SPOTIFY_CLIENT_ID,
-                     SPOTIFY_CLIENT_SECRET, YOUTUBE_API_KEY, ANALYSIS_WORKERS)
+from .config import (PAIR_PIN, WEB_DIR, YOUTUBE_API_KEY, ANALYSIS_WORKERS)
 from .db import connect, init_db
 from .analyzer import read_tags, analyze_audio
 from .rekordbox import export_xml
@@ -160,10 +159,11 @@ def get_job(job_id: int, authorization: str | None = Header(default=None)):
     return dict(row)
 
 @app.post("/api/import/spotify")
-def import_spotify(body: ImportRequest, authorization: str | None = Header(default=None)):
+def import_spotify(body: ImportRequest, authorization: str | None = Header(default=None),
+                   spotify_token: str | None = Header(default=None, alias="X-Spotify-Access-Token")):
     authorized(authorization)
     try:
-        result = SpotifyProvider(SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET).import_playlist(body.url)
+        result = SpotifyProvider().import_playlist(body.url, spotify_token or "")
         return save_import(result)
     except (ValueError, SpotifyError) as exc:
         raise HTTPException(getattr(exc, "status_code", 400), str(exc))
