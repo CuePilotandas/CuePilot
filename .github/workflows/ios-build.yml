@@ -1,0 +1,44 @@
+name: CuePilot iOS Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build archive
+        run: |
+          xcodebuild \
+            -project ios/CuePilot.xcodeproj \
+            -scheme CuePilot \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath ./build/CuePilot.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Package IPA
+        run: |
+          mkdir -p ./build/Payload
+          cp -R ./build/CuePilot.xcarchive/Products/Applications/CuePilot.app ./build/Payload/
+          cd ./build
+          ditto -c -k --sequesterRsrc --keepParent Payload CuePilot.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: CuePilot-IPA
+          path: ./build/CuePilot.ipa
