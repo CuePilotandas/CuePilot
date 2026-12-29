@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import base64
 import re
+import threading
+import time
 from typing import Any
 from urllib.parse import urlparse
 
@@ -50,14 +53,70 @@ def spotify_playlist_id(value: str) -> str:
 class SpotifyProvider:
     API_ROOT = "https://api.spotify.com/v1"
 
-    def __init__(self, timeout: float = 20.0):
+    _token_lock = threading.Lock()
+    _app_token = ""
+    _app_token_expires_at = 0.0
+
+    def __init__(
+        self,
+        client_id: str = "",
+        client_secret: str = "",
+        timeout: float = 20.0,
+    ):
+        self.client_id = client_id
+        self.client_secret = client_secret
         self.timeout = timeout
 
-    @staticmethod
-    def _headers(access_token: str) -> dict[str, str]:
-        if not access_token or len(access_token) < 20:
-            raise ProviderError("spotify", "Connect Spotify in CuePilot first.", 401)
-        return {"Authorization": f"Bearer {access_token}"}
+    def _get_app_token(self) -> str:
+        if not self.client_id or not self.client_secret:
+            raise ProviderError(
+                "spotify",
+                "Set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET on the Windows agent to import public Spotify metadata.",
+                503,
+            )
+
+        now = time.monotonic()
+        if self.__class__._app_token and now < self.__class__._app_token_expires_at:
+            return self.__class__._app_token
+
+        with self.__class__._token_lock:
+            now = time.monotonic()
+            if self.__class__._app_token and now < self.__class__._app_token_expires_at:
+                return self.__class__._app_token
+
+            try:
+                with httpx.Client(timeout=self.timeout) as client:
+                    response = client.post(
+                        "https://accounts.spotify.com/api/token",
+                        data={"grant_type": "client_credentials"},
+                        auth=(self.client_id, self.client_secret),
+                    )
+                if response.status_code != 200:
+                    raise ProviderError(
+                        "spotify",
+                        f"Spotify token request failed with HTTP {response.status_code}. Check the app credentials.",
+                        502,
+                    )
+                payload = response.json()
+            except httpx.HTTPError as exc:
+                raise ProviderError("spotify", f"Spotify token request failed: {exc}") from exc
+
+            token = payload.get("access_token")
+            expires_in = int(payload.get("expires_in") or 3600)
+            if not token:
+                raise ProviderError("spotify", "Spotify did not return an app access token.", 502)
+
+            self.__class__._app_token = token
+            self.__class__._app_token_expires_at = time.monotonic() + max(60, expires_in - 60)
+            return token
+
+    def _headers(self, access_token: str = "") -> dict[str, str]:
+        # A supplied user token can access the user's permitted data. Otherwise,
+        # use Client Credentials for public catalog/playlist metadata only.
+        token = access_token.strip() if access_token else self._get_app_token()
+        if len(token) < 20:
+            raise ProviderError("spotify", "Spotify returned an invalid access token.", 401)
+        return {"Authorization": f"Bearer {token}"}
 
     @staticmethod
     def _check_response(response: httpx.Response) -> None:
@@ -106,7 +165,7 @@ class SpotifyProvider:
         return self.import_playlist(url, access_token, resource_id)
 
     def import_track(
-        self, url: str, access_token: str, track_id: str | None = None
+        self, url: str, access_token: str = "", track_id: str | None = None
     ) -> dict[str, Any]:
         if track_id is None:
             resource_type, track_id = spotify_resource(url)
@@ -132,7 +191,7 @@ class SpotifyProvider:
         }
 
     def import_playlist(
-        self, url: str, access_token: str, playlist_id: str | None = None
+        self, url: str, access_token: str = "", playlist_id: str | None = None
     ) -> dict[str, Any]:
         if playlist_id is None:
             playlist_id = spotify_playlist_id(url)
