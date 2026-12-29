@@ -24,7 +24,7 @@ This guide covers a fresh Windows setup, Python 3.11, the Windows agent, browser
 ### Optional provider accounts
 
 - Spotify developer app credentials for supported Spotify metadata endpoints.
-- Google Cloud project with YouTube Data API v3 enabled for YouTube metadata.
+- No Google Cloud project is needed for YouTube single-video metadata; yt-dlp is installed with the Windows agent dependencies.
 - These are optional. Local file import and analysis do not require provider API keys.
 
 ### To compile the native iPhone app
@@ -103,7 +103,6 @@ CUEPILOT_DATA_DIR=./data
 LOG_LEVEL=INFO
 SPOTIFY_CLIENT_ID=
 SPOTIFY_CLIENT_SECRET=
-YOUTUBE_API_KEY=
 ANALYSIS_WORKERS=1
 ```
 
@@ -144,7 +143,7 @@ With the environment activated:
 
 ```powershell
 py -3.11 -m pip check
-py -3.11 -c "import fastapi, uvicorn, PySide6, psutil, mutagen, librosa, soundfile; print('CuePilot dependencies OK')"
+py -3.11 -c "import fastapi, uvicorn, PySide6, psutil, mutagen, librosa, soundfile, yt_dlp; print('CuePilot dependencies OK')"
 ```
 
 If the second command fails, check that the virtual environment is activated. Alternatively use `.\.venv\Scripts\python.exe` instead of `py -3.11`.
@@ -179,7 +178,7 @@ Close the CuePilot desktop window. If you started the API from a terminal instea
 5. Add a local audio file using a repository-root-relative path such as `./Music/example.mp3`.
 6. Click **Analyse** beside a track to queue its analysis.
 7. Refresh the library to see stored metadata and analysis results.
-8. To import a playlist's metadata, paste its URL and select Spotify or YouTube. CuePilot will attempt to match the imported metadata against tracks already in your local library.
+8. To import metadata, paste a Spotify track or playlist URL, or one YouTube video URL. YouTube playlist URLs are not supported. CuePilot matches imported metadata against tracks already in your local library.
 9. Review the matching results; a match is only a suggestion.
 10. Enter a destination such as `./exports/collection.xml` to create a separate Rekordbox XML export.
 
@@ -226,26 +225,15 @@ The current adapter uses the Client Credentials flow. It does not log in as a Sp
 
 Official references: [Spotify Web API](https://developer.spotify.com/documentation/web-api), [Authorization](https://developer.spotify.com/documentation/web-api/concepts/authorization).
 
-## 10. YouTube Data API setup (optional)
+## 10. YouTube single-video metadata
 
-CuePilot uses YouTube metadata only. It does not download video or audio.
+You do not need a Google Cloud project or YouTube Data API key. The Windows agent installs `yt-dlp` from `requirements.txt` and uses it to read metadata from one video URL at a time.
 
-1. Create or select a project in Google Cloud Console.
-2. Enable **YouTube Data API v3** for that project.
-3. Create an API key.
-4. Restrict the key to YouTube Data API v3 and appropriate application restrictions where possible.
-5. Put the key in the root `.env` file:
+Supported: standard YouTube watch URLs, youtu.be links, Shorts, embed and live-video URLs. Playlist-only URLs are rejected. The adapter runs in no-download mode and does not save audio or video.
 
-```dotenv
-YOUTUBE_API_KEY=your_google_api_key
-```
+Use only media you own or have permission to use. This metadata adapter is not an audio downloader.
 
-6. Save and restart CuePilot.
-7. Import a public/unlisted playlist or video URL.
-
-The current adapter does not implement Google user OAuth, so it cannot access private playlists. Google API quota limits apply.
-
-Official references: [YouTube Data API](https://developers.google.com/youtube/v3), [playlistItems.list](https://developers.google.com/youtube/v3/docs/playlistItems/list), [quota costs](https://developers.google.com/youtube/v3/determine_quota_cost).
+Reference: [yt-dlp options and Python API](https://github.com/yt-dlp/yt-dlp).
 
 ## 11. Build the iPhone app
 
@@ -408,9 +396,9 @@ Confirm the root `.env` contains a non-empty `CUEPILOT_PAIR_PIN`, restart the ag
 
 Check the Client ID and Client Secret, restart the agent, and check whether Spotify currently allows your app to access that playlist endpoint. Private playlists are not supported by the current Client Credentials adapter.
 
-### YouTube import fails
+### YouTube metadata import fails
 
-Check that YouTube Data API v3 is enabled, the API key is correct and restricted appropriately, and the project has remaining quota. Private playlists are not supported by the current API-key adapter.
+Confirm the URL points to one video, not a playlist. Update the Windows agent dependencies with `py -3.11 -m pip install -r requirements.txt`. Some private, unavailable or restricted videos cannot provide metadata.
 
 ### Analysis fails
 
@@ -429,7 +417,6 @@ The IPA may be simulator-only, incorrectly signed, signed for a different bundle
 The current MVP does not yet include:
 
 - Spotify user OAuth for private playlists.
-- YouTube user OAuth for private playlists.
 - Adaptive CPU/RAM/GPU-based analysis scheduling.
 - Full job pause/resume/cancel/retry/prioritization.
 - Live WebSocket updates.
