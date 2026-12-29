@@ -18,6 +18,10 @@ jobs:
         working-directory: ios
         run: xcodegen generate
 
+      - name: Verify generated Info.plist setting
+        run: |
+          xcodebuild -project ios/CuePilot.xcodeproj -scheme CuePilot -showBuildSettings | grep -E 'GENERATE_INFOPLIST_FILE|INFOPLIST_KEY_CFBundleDisplayName'
+
       - name: Build archive
         run: |
           xcodebuild \
@@ -27,18 +31,27 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -archivePath ./build/CuePilot.xcarchive \
+            -derivedDataPath ./build/DerivedData \
+            GENERATE_INFOPLIST_FILE=YES \
             CODE_SIGNING_ALLOWED=NO \
             archive
+
+      - name: Verify app bundle
+        run: |
+          test -d ./build/CuePilot.xcarchive/Products/Applications/CuePilot.app
+          test -f ./build/CuePilot.xcarchive/Products/Applications/CuePilot.app/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' ./build/CuePilot.xcarchive/Products/Applications/CuePilot.app/Info.plist
 
       - name: Package IPA
         run: |
           mkdir -p ./build/Payload
           cp -R ./build/CuePilot.xcarchive/Products/Applications/CuePilot.app ./build/Payload/
           cd ./build
-          ditto -c -k --sequesterRsrc --keepParent Payload CuePilot.ipa
+          ditto -c -k --sequesterRsrc --keepParent Payload CuePilot-unsigned.ipa
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: CuePilot-IPA
-          path: ./build/CuePilot.ipa
+          name: CuePilot-unsigned-IPA
+          path: ./build/CuePilot-unsigned.ipa
+          if-no-files-found: error
