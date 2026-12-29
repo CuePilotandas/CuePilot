@@ -1,13 +1,27 @@
-import tempfile,unittest
+import tempfile
+import unittest
 from pathlib import Path
-from cuepilot.rekordbox import export_xml
 from xml.etree import ElementTree as ET
+from cuepilot.rekordbox import export_xml
+
 class ExportTests(unittest.TestCase):
-    def test_export_is_valid_xml(self):
-        with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/"collection.xml"
-            export_xml([{"path":str(Path(d)/"demo.mp3"),"title":"Demo","artist":"Artist","album":"Album","duration":180}],str(p))
-            root=ET.parse(p).getroot()
-            self.assertEqual(root.tag,"DJ_PLAYLISTS")
-            self.assertEqual(root.find("COLLECTION").attrib["Entries"],"1")
-if __name__=="__main__":unittest.main()
+    def test_export_is_valid_xml_and_contains_track(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            audio = root / "demo.mp3"
+            audio.write_bytes(b"test media placeholder")
+            output = root / "collection.xml"
+            export_xml([{
+                "path": str(audio), "title": "Demo", "artist": "Artist",
+                "album": "Album", "duration": 180, "bpm": 128, "key": "C minor"
+            }], str(output))
+            document = ET.parse(output)
+            collection = document.getroot().find("COLLECTION")
+            self.assertIsNotNone(collection)
+            self.assertEqual(collection.attrib["Entries"], "1")
+            track = collection.find("TRACK")
+            self.assertEqual(track.attrib["Name"], "Demo")
+            self.assertEqual(track.attrib["AverageBpm"], "128")
+
+if __name__ == "__main__":
+    unittest.main()

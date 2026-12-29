@@ -1,31 +1,32 @@
 # Implementation status
 
-This document distinguishes code that is currently present from product capabilities that remain planned.
+This document distinguishes code present in the repository from product capabilities still planned.
 
 ## Implemented in the current repository
 
-- FastAPI Windows agent with interactive OpenAPI/Swagger documentation.
-- SQLite persistence for local tracks, paired device tokens, imports, imported playlist rows and analysis jobs.
+- FastAPI Windows agent with Swagger UI and OpenAPI JSON.
+- SQLite persistence for local tracks, paired devices, provider imports, imported playlist rows and analysis jobs.
 - PIN pairing and bearer-token authorization for protected endpoints.
 - Relative project paths beginning with `./`, resolved from the repository root.
 - Local audio metadata reading using Mutagen.
 - Local BPM, musical-key and RMS-energy estimation jobs using librosa.
-- Environment-configured concurrency cap for analysis background jobs.
-- Spotify Web API playlist metadata adapter using server-side Client Credentials.
+- Fixed maximum concurrent analysis tasks configured through `ANALYSIS_WORKERS`.
+- Spotify Web API playlist metadata adapter using server-side Client Credentials; access to a playlist remains subject to Spotify endpoint/app authorization.
 - YouTube Data API v3 metadata adapter for public/unlisted playlist items and video metadata.
-- Persisted playlist imports and title/artist similarity matching to local files.
-- Browser dashboard for pairing, adding local tracks, importing playlist metadata, matching, queueing analysis and XML export.
+- Persisted provider imports and title/artist similarity matching to local files.
+- Browser dashboard for pairing, adding local tracks, playlist metadata imports, matching, queueing analysis and XML export.
 - SwiftUI client source for status, pairing, metadata import, matching, library and analysis requests.
 - iOS device token storage using Keychain.
 - PySide6 Windows desktop launcher and CPU/RAM display.
-- Basic Rekordbox XML collection export for local tracks.
+- Preliminary Rekordbox XML collection export for all or selected tracks.
+- Unit tests for provider URL parsing, matching and basic XML output.
 
 ## Not implemented or not production-ready
 
 - Adaptive concurrency based on live CPU/RAM/disk/GPU load. Current analysis concurrency is fixed by `ANALYSIS_WORKERS`.
-- Real job pause, resume, cancel, reprioritize and retry operations. Current jobs can be queued and read; failures are persisted.
-- Waveform generation, musical section/drop/breakdown detection, vocal-loop identification and suggested hot/memory cues.
-- Spotify user OAuth flow for user-specific/private playlists. Client Credentials only works for endpoints/data accessible to an app token; Spotify access is subject to current app and endpoint rules.
+- True job pause, resume, cancel, reprioritize and retry operations. Current jobs can be queued and read; failures are persisted.
+- Waveform generation, section/drop/breakdown detection, vocal-loop identification and suggested hot/memory cues.
+- Spotify user OAuth/PKCE flow for user-specific/private playlists.
 - YouTube OAuth for private playlists. Current integration uses an API key for public/unlisted metadata.
 - Advanced duplicate resolution and manual match-review workflow.
 - iPhone live WebSocket updates and full queue controls.

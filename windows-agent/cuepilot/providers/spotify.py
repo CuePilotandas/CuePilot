@@ -48,8 +48,7 @@ class SpotifyProvider:
             raise ProviderError("spotify", f"Spotify token request failed: {exc}") from exc
         if response.status_code != 200:
             raise ProviderError("spotify", f"Spotify token endpoint returned HTTP {response.status_code}.", 502)
-        payload = response.json()
-        self._token = payload["access_token"]
+        self._token = response.json()["access_token"]
         return self._token
 
     def import_playlist(self, url: str) -> dict[str, Any]:
@@ -59,7 +58,6 @@ class SpotifyProvider:
         next_url = f"{self.API_ROOT}/playlists/{playlist_id}/items"
         params: dict[str, Any] | None = {"limit": 100}
         items: list[dict[str, Any]] = []
-        playlist_name = None
         try:
             with httpx.Client(timeout=self.timeout, follow_redirects=False) as client:
                 while next_url:
@@ -71,7 +69,10 @@ class SpotifyProvider:
                         headers = {"Authorization": f"Bearer {self._access_token()}"}
                         response = client.get(next_url, headers=headers)
                     if response.status_code == 429:
-                        raise ProviderError("spotify", "Spotify rate limit reached. Retry after the provider's Retry-After interval.", 429)
+                        retry_after = response.headers.get("Retry-After", "unknown")
+                        raise ProviderError("spotify", f"Spotify rate limit reached. Retry after {retry_after} seconds.", 429)
+                    if response.status_code == 403:
+                        raise ProviderError("spotify", "Spotify denied this playlist request. Check app eligibility, endpoint access and user authorization requirements.", 403)
                     if response.status_code == 404:
                         raise ProviderError("spotify", "Spotify playlist was not found or is not accessible through the Web API.", 404)
                     if response.status_code != 200:
@@ -81,15 +82,13 @@ class SpotifyProvider:
                         track = entry.get("item") or entry.get("track") or {}
                         if not track or track.get("type") != "track":
                             continue
-                        artists = [a.get("name", "") for a in track.get("artists", []) if a.get("name")]
+                        artists = [artist.get("name", "") for artist in track.get("artists", []) if artist.get("name")]
                         album = track.get("album") or {}
                         external = track.get("external_urls") or {}
                         external_ids = track.get("external_ids") or {}
                         items.append({
-                            "source": "spotify",
-                            "source_id": track.get("id"),
-                            "title": track.get("name"),
-                            "artist": ", ".join(artists) or None,
+                            "source": "spotify", "source_id": track.get("id"),
+                            "title": track.get("name"), "artist": ", ".join(artists) or None,
                             "album": album.get("name"),
                             "duration_seconds": (track.get("duration_ms") or 0) / 1000 or None,
                             "isrc": external_ids.get("isrc"),
@@ -100,4 +99,4 @@ class SpotifyProvider:
         except httpx.HTTPError as exc:
             raise ProviderError("spotify", f"Spotify playlist request failed: {exc}") from exc
         return {"provider": "spotify", "source_id": playlist_id, "source_url": url,
-                "title": playlist_name, "items": items}
+                "title": None, "items": items}
