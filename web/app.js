@@ -18,15 +18,15 @@ async function tracks(){
 async function analyseTrack(id){try{const r=await api("/api/tracks/"+id+"/analyze",{method:"POST"});$("importmsg").textContent="Analysis job "+r.job_id+" queued.";await tracks();await status()}catch(e){$("importmsg").textContent=e.message}}
 $("pair").onclick=async()=>{try{const r=await api("/api/pair",{method:"POST",body:JSON.stringify({pin:$("pin").value,device_name:"CuePilot Web"})});token=r.token;localStorage.setItem("cuepilot-token",token);$("pairmsg").textContent="Paired.";await tracks()}catch(e){$("pairmsg").textContent=e.message}};
 $("add").onclick=async()=>{try{await api("/api/tracks",{method:"POST",body:JSON.stringify({path:$("path").value})});$("path").value="";await tracks()}catch(e){alert(e.message)}};
-async function importPlaylist(provider){
+async function importLink(provider){
   try{
     const r=await api("/api/import/"+provider,{method:"POST",body:JSON.stringify({url:$("playlistUrl").value})});
     const m=await api("/api/imports/"+r.import_id+"/match",{method:"POST"});
     $("importmsg").textContent=provider+" imported "+r.item_count+" entries; matched "+m.matched+" of "+m.total+" to local files.";
   }catch(e){$("importmsg").textContent=e.message}
 }
-$("spotifyImport").onclick=()=>importPlaylist("spotify");
-$("youtubeImport").onclick=()=>importPlaylist("youtube");
+$("spotifyImport").onclick=()=>importLink("spotify");
+$("youtubeImport").onclick=()=>importLink("youtube");
 $("refresh").onclick=tracks;
 $("export").onclick=async()=>{try{const r=await api("/api/export/rekordbox",{method:"POST",body:JSON.stringify({destination:$("destination").value})});$("exportmsg").textContent="Exported "+r.exported+" tracks: "+r.path}catch(e){$("exportmsg").textContent=e.message}};
 status();setInterval(status,3000);if(token)tracks();
