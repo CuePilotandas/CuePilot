@@ -36,8 +36,8 @@ The pairing PIN and provider credentials live only on the Windows host. Treat th
 | POST | `/api/tracks/{track_id}/analyze` | Bearer | Queue audio analysis; returns HTTP 202 |
 | GET | `/api/jobs` | Bearer | List the latest jobs |
 | GET | `/api/jobs/{job_id}` | Bearer | Get job state and error |
-| POST | `/api/import/spotify` | Bearer | Import Spotify playlist metadata |
-| POST | `/api/import/youtube` | Bearer | Import YouTube playlist/video metadata |
+| POST | `/api/import/spotify` | Bearer | Import one Spotify track or a Spotify playlist's metadata |
+| POST | `/api/import/youtube` | Bearer | Import metadata from one YouTube video; no playlists |
 | GET | `/api/imports` | Bearer | List import runs |
 | GET | `/api/imports/{import_id}/items` | Bearer | List metadata items |
 | POST | `/api/imports/{import_id}/match` | Bearer | Match imported metadata to local tracks |
@@ -74,27 +74,33 @@ Returns:
 
 Analysis runs on the Windows host using librosa. It estimates BPM, key and RMS energy. These are heuristic estimates, not guaranteed DJ-grade readings. Track status becomes `analysing`, then `analysed` or `failed`. Job status is `queued`, `running`, `completed` or `failed`.
 
-## Playlist metadata import
+## Music-link metadata import
 
 ### `POST /api/import/spotify`
 
+Accepts either a single track or playlist URL/URI:
+```json
+{ "url": "https://open.spotify.com/track/TRACK_ID" }
+```
+or
 ```json
 { "url": "https://open.spotify.com/playlist/PLAYLIST_ID" }
 ```
 
-Requires `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` on the host. Uses the server-side Client Credentials flow for catalog metadata. Access to a particular playlist depends on Spotify's current app and endpoint access rules. User-private playlist support via user OAuth is not included in this MVP.
+Requires `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` on the Windows host for public metadata via Client Credentials. An optional user access token can be passed in `X-Spotify-Access-Token`; the current iOS and web clients do not yet implement Spotify user sign-in, so private playlists are not available through the app-token flow. Spotify content is metadata only: downloading or stream-ripping Spotify content is not supported.
 
 ### `POST /api/import/youtube`
 
+Accepts one video URL:
 ```json
-{ "url": "https://www.youtube.com/playlist?list=PLAYLIST_ID" }
+{ "url": "https://www.youtube.com/watch?v=VIDEO_ID" }
 ```
 
-Requires `YOUTUBE_API_KEY` on the host. Imports metadata for public/unlisted videos available to the API key. Private playlist access requires user authorization and is not included in this API-key implementation.
+Uses `yt-dlp` for metadata extraction in no-download, no-playlist mode. No YouTube Data API key is needed. Playlist-only URLs are rejected. This endpoint does not download audio or video.
 
 Both import endpoints return:
 ```json
-{ "import_id": 3, "provider": "youtube", "title": null, "item_count": 24 }
+{ "import_id": 3, "provider": "youtube", "title": "Video title", "item_count": 1 }
 ```
 
 The client can then call `POST /api/imports/{import_id}/match`. Matches are suggestions based on normalized title/artist similarity and must be reviewed by the user.
@@ -105,6 +111,6 @@ The endpoint writes a separate XML file to the requested destination. The curren
 
 ## Errors
 
-Typical status codes: 400 invalid input/path; 401 missing or revoked token; 403 wrong pairing PIN; 404 missing track/import/job; 429 provider quota/rate limit; 503 missing provider configuration; 500 unexpected server error. Error bodies use `{ "detail": "message" }`.
+Typical status codes: 400 invalid input/path; 401 missing or revoked device token or expired Spotify user token; 403 wrong pairing PIN or provider access denied; 404 missing track/import/job; 429 provider rate limit; 503 missing provider configuration; 500 unexpected server error. Error bodies use `{ "detail": "message" }`.
 
 Do not surface tracebacks, secrets or raw authorization values to clients.
