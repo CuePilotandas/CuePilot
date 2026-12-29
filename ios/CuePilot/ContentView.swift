@@ -297,13 +297,13 @@ struct ContentView: View {
     private var imports: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                pageHeader("Import desk", subtitle: "PLAYLIST METADATA", trailing: "SPOTIFY · YOUTUBE")
+                pageHeader("Import music", subtitle: "TRACK & PLAYLIST LINKS", trailing: "SPOTIFY · YOUTUBE")
                 VStack(alignment: .leading, spacing: 16) {
-                    Label("PLAYLIST SOURCE", systemImage: "link")
+                    Label("PASTE A LINK", systemImage: "link")
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .tracking(1)
                         .foregroundStyle(CueTheme.orange)
-                    TextField("Paste playlist URL", text: $playlistURL, axis: .vertical)
+                    TextField("Spotify track / playlist or YouTube video URL", text: $playlistURL, axis: .vertical)
                         .textInputAutocapitalization(.never)
                         .keyboardType(.URL)
                         .autocorrectionDisabled()
@@ -312,9 +312,9 @@ struct ContentView: View {
                         .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(CueTheme.separator, lineWidth: 1))
                         .accessibilityLabel("Playlist URL")
                     Button {
-                        Task { await client.importPlaylist(provider: "spotify", url: playlistURL) }
+                        Task { await client.importLink(provider: "spotify", url: playlistURL) }
                     } label: {
-                        Label("Import from Spotify", systemImage: "waveform")
+                        Label("Import Spotify track / playlist", systemImage: "waveform")
                             .frame(maxWidth: .infinity)
                             .frame(height: 48)
                     }
@@ -323,9 +323,9 @@ struct ContentView: View {
                     .tint(CueTheme.orange)
                     .buttonStyle(CuePressStyle())
                     Button {
-                        Task { await client.importPlaylist(provider: "youtube", url: playlistURL) }
+                        Task { await client.importLink(provider: "youtube", url: playlistURL) }
                     } label: {
-                        Label("Import from YouTube", systemImage: "play.rectangle")
+                        Label("Import YouTube video", systemImage: "play.rectangle")
                             .frame(maxWidth: .infinity)
                             .frame(height: 48)
                     }
@@ -333,7 +333,7 @@ struct ContentView: View {
                     .buttonStyle(.bordered)
                     .tint(CueTheme.blue)
                     .buttonStyle(CuePressStyle())
-                    Text("CuePilot imports playlist metadata and matches it against audio already in your local library. It does not download music.")
+                    Text("Spotify links import track or playlist metadata. YouTube links import one video at a time using yt-dlp metadata extraction. CuePilot matches these entries to audio already in your local library; it does not rip or download music.")
                         .font(.footnote)
                         .foregroundStyle(CueTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
