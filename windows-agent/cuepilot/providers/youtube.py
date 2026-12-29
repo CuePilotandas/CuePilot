@@ -1,6 +1,5 @@
 from __future__ import annotations
 import re
-from datetime import timedelta
 from typing import Any
 from urllib.parse import urlparse, parse_qs
 import httpx
@@ -12,17 +11,17 @@ class YouTubeProviderError(RuntimeError):
 
 def parse_youtube_url(value: str) -> tuple[str | None, str | None]:
     parsed = urlparse(value.strip())
-    host = parsed.netloc.lower().split(":")[0]
+    host = (parsed.hostname or "").lower()
     query = parse_qs(parsed.query)
     playlist_id = (query.get("list") or [None])[0]
     video_id = (query.get("v") or [None])[0]
     if host in {"youtu.be", "www.youtu.be"}:
         video_id = parsed.path.strip("/").split("/")[0] or video_id
-    elif host.endswith("youtube.com"):
-        parts = [p for p in parsed.path.split("/") if p]
+    elif host == "youtube.com" or host.endswith(".youtube.com"):
+        parts = [part for part in parsed.path.split("/") if part]
         if len(parts) >= 2 and parts[0] in {"shorts", "embed", "live"}:
             video_id = parts[1]
-    if not (host.endswith("youtube.com") or host == "youtu.be" or host == "www.youtu.be"):
+    else:
         raise ValueError("Enter a YouTube video or playlist URL.")
     if playlist_id and not re.fullmatch(r"[A-Za-z0-9_-]+", playlist_id):
         raise ValueError("Invalid YouTube playlist ID.")
@@ -51,13 +50,17 @@ class YouTubeProvider:
     def _get(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
         if not self.api_key:
             raise YouTubeProviderError("YouTube Data API key is not configured.", 503)
-        query = {**params, "key": self.api_key}
         try:
-            response = httpx.get(f"{self.API_ROOT}/{method}", params=query, timeout=self.timeout)
+            response = httpx.get(
+                f"{self.API_ROOT}/{method}", params={**params, "key": self.api_key},
+                timeout=self.timeout,
+            )
         except httpx.HTTPError as exc:
             raise YouTubeProviderError(f"YouTube API request failed: {exc}") from exc
         if response.status_code == 403:
             raise YouTubeProviderError("YouTube API access denied or quota exhausted. Check the Google Cloud project and quota.", 429)
+        if response.status_code == 404:
+            raise YouTubeProviderError("YouTube playlist or video was not found or is not accessible.", 404)
         if response.status_code != 200:
             raise YouTubeProviderError(f"YouTube API returned HTTP {response.status_code}.", 502)
         payload = response.json()
@@ -72,16 +75,20 @@ class YouTubeProvider:
         if playlist_id:
             page_token = None
             while True:
-                params: dict[str, Any] = {"part": "snippet,contentDetails", "playlistId": playlist_id, "maxResults": 50}
+                params: dict[str, Any] = {
+                    "part": "snippet,contentDetails", "playlistId": playlist_id, "maxResults": 50
+                }
                 if page_token:
                     params["pageToken"] = page_token
                 page = self._get("playlistItems", params)
                 for item in page.get("items", []):
-                    vid = (item.get("contentDetails") or {}).get("videoId") or (item.get("snippet", {}).get("resourceId") or {}).get("videoId")
-                    if vid:
-                        video_ids.append(vid)
+                    details = item.get("contentDetails") or {}
+                    snippet = item.get("snippet") or {}
+                    found_id = details.get("videoId") or (snippet.get("resourceId") or {}).get("videoId")
+                    if found_id:
+                        video_ids.append(found_id)
                     if playlist_title is None:
-                        playlist_title = (item.get("snippet") or {}).get("channelTitle")
+                        playlist_title = snippet.get("title")
                 page_token = page.get("nextPageToken")
                 if not page_token:
                     break
@@ -91,21 +98,21 @@ class YouTubeProvider:
         items: list[dict[str, Any]] = []
         for offset in range(0, len(video_ids), 50):
             ids = video_ids[offset:offset + 50]
-            details = self._get("videos", {"part": "snippet,contentDetails", "id": ",".join(ids)})
-            by_id = {v.get("id"): v for v in details.get("items", [])}
-            for vid in ids:
-                video = by_id.get(vid)
+            details = self._get("videos", {
+                "part": "snippet,contentDetails", "id": ",".join(ids)
+            })
+            by_id = {video.get("id"): video for video in details.get("items", [])}
+            for found_id in ids:
+                video = by_id.get(found_id)
                 if not video:
                     continue
                 snippet = video.get("snippet") or {}
                 items.append({
-                    "source": "youtube",
-                    "source_id": vid,
-                    "title": snippet.get("title"),
-                    "artist": snippet.get("channelTitle"),
+                    "source": "youtube", "source_id": found_id,
+                    "title": snippet.get("title"), "artist": snippet.get("channelTitle"),
                     "album": None,
                     "duration_seconds": parse_iso_duration((video.get("contentDetails") or {}).get("duration")),
-                    "external_url": f"https://www.youtube.com/watch?v={vid}",
+                    "external_url": f"https://www.youtube.com/watch?v={found_id}",
                     "position": len(items),
                 })
         return {"provider": "youtube", "source_id": playlist_id or video_id,

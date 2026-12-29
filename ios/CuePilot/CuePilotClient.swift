@@ -51,9 +51,7 @@ final class CuePilotClient: ObservableObject {
     @Published var tracks: [Track] = []
     @Published var message = "Not connected"
 
-    func saveURL() {
-        UserDefaults.standard.set(baseURL, forKey: "baseURL")
-    }
+    func saveURL() { UserDefaults.standard.set(baseURL, forKey: "baseURL") }
 
     func call<T: Decodable>(_ path: String, method: String = "GET",
                             body: Data? = nil, authenticated: Bool = true) async throws -> T {
@@ -63,9 +61,7 @@ final class CuePilotClient: ObservableObject {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.httpBody = body
-        if body != nil {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        }
+        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         if authenticated && !token.isEmpty {
             request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
         }
@@ -84,60 +80,42 @@ final class CuePilotClient: ObservableObject {
             status = try await call("/api/status")
             tracks = try await call("/api/tracks")
             message = "Connected"
-        } catch {
-            message = "Connection failed: \(error.localizedDescription)"
-        }
+        } catch { message = "Connection failed: \(error.localizedDescription)" }
     }
 
     func pair() async {
         do {
-            let body = try JSONSerialization.data(withJSONObject: [
-                "pin": pin, "device_name": "CuePilot iPhone"
-            ])
-            let result: PairResult = try await call("/api/pair", method: "POST",
-                                                    body: body, authenticated: false)
+            let body = try JSONSerialization.data(withJSONObject: ["pin": pin, "device_name": "CuePilot iPhone"])
+            let result: PairResult = try await call("/api/pair", method: "POST", body: body, authenticated: false)
             token = result.token
             CuePilotKeychain.save(token)
             pin = ""
             await refresh()
-        } catch {
-            message = "Pairing failed: \(error.localizedDescription)"
-        }
+        } catch { message = "Pairing failed: \(error.localizedDescription)" }
     }
 
     func importPlaylist(provider: String, url: String) async {
         do {
             let body = try JSONSerialization.data(withJSONObject: ["url": url])
-            let result: ImportResult = try await call("/api/import/\(provider)",
-                                                      method: "POST", body: body)
-            let matchBody = try JSONSerialization.data(withJSONObject: [:])
-            let matched: MatchResult = try await call("/api/imports/\(result.import_id)/match",
-                                                      method: "POST", body: matchBody)
+            let result: ImportResult = try await call("/api/import/\(provider)", method: "POST", body: body)
+            let matched: MatchResult = try await call("/api/imports/\(result.import_id)/match", method: "POST")
             message = "Imported \(result.item_count) entries; matched \(matched.matched) local files."
             await refresh()
-        } catch {
-            message = "Import failed: \(error.localizedDescription)"
-        }
+        } catch { message = "Import failed: \(error.localizedDescription)" }
     }
 
     func analyze(trackID: Int) async {
         do {
-            let _: QueuedJob = try await call("/api/tracks/\(trackID)/analyze",
-                                              method: "POST", body: Data("{}".utf8))
+            let _: QueuedJob = try await call("/api/tracks/\(trackID)/analyze", method: "POST")
             message = "Analysis queued for track #\(trackID)."
             await refresh()
-        } catch {
-            message = "Could not queue analysis: \(error.localizedDescription)"
-        }
+        } catch { message = "Could not queue analysis: \(error.localizedDescription)" }
     }
 
     func forgetThisDevice() async {
         do {
-            let _: RevokeResult = try await call("/api/devices/revoke", method: "POST",
-                                                 body: Data("{}".utf8))
-        } catch {
-            message = "Token revocation request failed: \(error.localizedDescription)"
-        }
+            let _: RevokeResult = try await call("/api/devices/revoke", method: "POST")
+        } catch { message = "Token revocation request failed: \(error.localizedDescription)" }
         token = ""
         CuePilotKeychain.clear()
         tracks = []
