@@ -11,10 +11,10 @@ This document distinguishes code present in the repository from product capabili
 - Local audio metadata reading using Mutagen.
 - Local BPM, musical-key and RMS-energy estimation jobs using librosa.
 - Fixed maximum concurrent analysis tasks configured through `ANALYSIS_WORKERS`.
-- Spotify Web API playlist metadata adapter using server-side Client Credentials; access to a playlist remains subject to Spotify endpoint/app authorization.
-- YouTube Data API v3 metadata adapter for public/unlisted playlist items and video metadata.
+- Spotify Web API metadata adapter for individual tracks and playlists using server-side Client Credentials for public data; private playlists need user authorization not yet implemented.
+- yt-dlp metadata adapter for one YouTube video at a time; no playlist imports and no media downloads.
 - Persisted provider imports and title/artist similarity matching to local files.
-- Browser dashboard for pairing, adding local tracks, playlist metadata imports, matching, queueing analysis and XML export.
+- Browser dashboard for pairing, adding local tracks, Spotify track/playlist metadata imports, one-video YouTube metadata imports, matching, queueing analysis and XML export.
 - SwiftUI client source for status, pairing, metadata import, matching, library and analysis requests.
 - iOS device token storage using Keychain.
 - PySide6 Windows desktop launcher and CPU/RAM display.
@@ -27,7 +27,7 @@ This document distinguishes code present in the repository from product capabili
 - True job pause, resume, cancel, reprioritize and retry operations. Current jobs can be queued and read; failures are persisted.
 - Waveform generation, section/drop/breakdown detection, vocal-loop identification and suggested hot/memory cues.
 - Spotify user OAuth/PKCE flow for user-specific/private playlists.
-- YouTube OAuth for private playlists. Current integration uses an API key for public/unlisted metadata.
+- YouTube playlist import and YouTube media downloading are not implemented.
 - Advanced duplicate resolution and manual match-review workflow.
 - iPhone live WebSocket updates and full queue controls.
 - Complete paired-device management UI and pairing rate limiting.
