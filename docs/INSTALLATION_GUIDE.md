@@ -219,7 +219,7 @@ SPOTIFY_CLIENT_SECRET=your_client_secret
 ```
 
 4. Save the file and restart the Windows agent.
-5. Try importing a playlist URL from the dashboard or iPhone app.
+5. Try importing an individual track or playlist URL from the dashboard or iPhone app.
 
 The current adapter uses the Client Credentials flow. It does not log in as a Spotify user and cannot access private user playlists. Spotify may restrict playlist endpoints based on current app eligibility and authorization rules. A failed import may therefore be an API access restriction rather than a CuePilot problem.
 
